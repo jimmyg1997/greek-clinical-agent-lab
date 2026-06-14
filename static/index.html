@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Greek Clinical Audio — Agent Framework Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/app.css" />
+</head>
+<body>
+  <div class="layout">
+    <header class="header">
+      <div>
+        <h1>Greek Clinical Audio Pipeline</h1>
+        <p class="tagline">Compare AutoGen · LangGraph · CrewAI — local Whisper, live flowcharts, Loguru + Grafana</p>
+      </div>
+      <div class="badges" id="health-badges"></div>
+    </header>
+
+    <nav class="tabs">
+      <button type="button" class="tab active" data-tab="overview"><span class="dot"></span>Overview</button>
+      <button type="button" class="tab" data-tab="autogen"><span class="dot"></span>AutoGen</button>
+      <button type="button" class="tab" data-tab="langgraph"><span class="dot"></span>LangGraph</button>
+      <button type="button" class="tab" data-tab="crewai"><span class="dot"></span>CrewAI</button>
+      <button type="button" class="tab" data-tab="report"><span class="dot"></span>Report</button>
+      <button type="button" class="tab" data-tab="logs"><span class="dot"></span>Logs</button>
+      <button type="button" class="tab" data-tab="grafana"><span class="dot"></span>Grafana</button>
+    </nav>
+
+    <!-- OVERVIEW -->
+    <section id="panel-overview" class="tab-panel active">
+      <div class="card">
+        <h2>Upload &amp; run</h2>
+        <form id="form">
+          <div class="upload-zone" id="upload-zone">
+            <input type="file" id="audio" accept="audio/*" required />
+            <p><strong>Drop audio here</strong> or click to browse</p>
+            <p id="file-name" style="color:var(--muted);font-size:0.85rem;margin-top:0.5rem">No file selected</p>
+          </div>
+          <div class="checks">
+            <label><input type="checkbox" name="fw" value="autogen" checked /> AutoGen</label>
+            <label><input type="checkbox" name="fw" value="langgraph" checked /> LangGraph</label>
+            <label><input type="checkbox" name="fw" value="crewai" checked /> CrewAI</label>
+          </div>
+          <div class="asr-config card-inner" id="asr-config">
+            <div class="asr-config-head">
+              <div>
+                <strong>ASR first</strong>
+                <span class="asr-sub">One local Whisper run — frozen transcript shared by all frameworks</span>
+              </div>
+              <span class="badge-pill" id="asr-device-badge">detecting…</span>
+            </div>
+            <div class="asr-config-grid">
+              <label class="asr-field" for="whisper-model">
+                <span>Whisper model</span>
+                <select id="whisper-model" name="whisper_model"></select>
+              </label>
+              <div class="asr-field asr-hint-block">
+                <span>Runtime</span>
+                <p id="whisper-model-hint" class="asr-hint">Loading device info…</p>
+              </div>
+            </div>
+            <p id="whisper-time-estimate" class="asr-estimate muted"></p>
+          </div>
+          <button type="submit" class="btn btn-primary" id="submit">Run pipelines</button>
+          <p id="run-status">Checking API…</p>
+          <div class="progress-wrap">
+            <div class="progress-label" id="prog-global-label"><strong>Overall</strong> idle</div>
+            <div class="progress-track"><div class="progress-fill" id="prog-global-fill"></div></div>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-label" id="prog-whisper-label"><strong>Whisper</strong> (local ASR)</div>
+            <div class="progress-track"><div class="progress-fill" id="prog-whisper-fill"></div></div>
+          </div>
+          <div class="progress-grid" style="margin-top:1rem">
+            <div class="progress-wrap">
+              <div class="progress-label" id="prog-autogen-label"><strong>AutoGen</strong></div>
+              <div class="progress-track"><div class="progress-fill" id="prog-autogen-fill"></div></div>
+            </div>
+            <div class="progress-wrap">
+              <div class="progress-label" id="prog-langgraph-label"><strong>LangGraph</strong></div>
+              <div class="progress-track"><div class="progress-fill" id="prog-langgraph-fill"></div></div>
+            </div>
+            <div class="progress-wrap">
+              <div class="progress-label" id="prog-crewai-label"><strong>CrewAI</strong></div>
+              <div class="progress-track"><div class="progress-fill" id="prog-crewai-fill"></div></div>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div id="report-ready-banner" class="card report-banner hidden">
+        <div class="report-banner-inner">
+          <div>
+            <strong>Final report ready</strong>
+            <p id="report-banner-text" style="margin:0.25rem 0 0;font-size:0.85rem;color:var(--muted)">Comparison tables, ASR benchmark, and clinical side-by-side.</p>
+          </div>
+          <button type="button" class="btn btn-primary" id="goto-report-btn">View report →</button>
+        </div>
+      </div>
+      <div class="overview-grid" id="overview-cards"></div>
+      <div class="card">
+        <h2>Live activity (all frameworks)</h2>
+        <div class="log-panel" id="log-all"></div>
+      </div>
+    </section>
+
+    <!-- AUTOGEN -->
+    <section id="panel-autogen" class="tab-panel">
+      <div class="card">
+        <div class="framework-header">
+          <h2>AutoGen — Actor model</h2>
+          <span id="status-autogen"><span class="status-badge idle">IDLE</span></span>
+        </div>
+        <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem">
+          Orchestrator → data_engineer → clinical_reviewer (GPT NER) → risk_assessor (rule-based evidence + risk + de-id).
+        </p>
+        <h3>Flow (live state)</h3>
+        <div id="flow-autogen"></div>
+        <div class="progress-wrap" style="margin-top:1rem">
+          <div class="progress-label" id="prog-autogen-tab-label"><strong>Progress</strong></div>
+          <div class="progress-track"><div class="progress-fill" id="prog-autogen-tab-fill"></div></div>
+        </div>
+        <h3>Logs</h3>
+        <div class="log-panel" id="log-autogen"></div>
+        <div id="results-autogen"></div>
+      </div>
+    </section>
+
+    <!-- LANGGRAPH -->
+    <section id="panel-langgraph" class="tab-panel">
+      <div class="card">
+        <div class="framework-header">
+          <h2>LangGraph — Strict graph</h2>
+          <span id="status-langgraph"><span class="status-badge idle">IDLE</span></span>
+        </div>
+        <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem">
+          transcribe → linguistics_qa → extract → link_evidence → assess_risk → validate → format. Hallucination / ideation checks retry extract.
+        </p>
+        <h3>Flow (live state)</h3>
+        <div id="flow-langgraph"></div>
+        <div class="progress-wrap" style="margin-top:1rem">
+          <div class="progress-label" id="prog-langgraph-tab-label"><strong>Graph progress</strong></div>
+          <div class="progress-track"><div class="progress-fill" id="prog-langgraph-tab-fill"></div></div>
+        </div>
+        <h3>Logs</h3>
+        <div class="log-panel" id="log-langgraph"></div>
+        <div id="results-langgraph"></div>
+      </div>
+    </section>
+
+    <!-- CREWAI -->
+    <section id="panel-crewai" class="tab-panel">
+      <div class="card">
+        <div class="framework-header">
+          <h2>CrewAI — Medical board</h2>
+          <span id="status-crewai"><span class="status-badge idle">IDLE</span></span>
+        </div>
+        <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem">
+          Translator → Informatician → Risk Documentation Officer → Chief Editor + rule-based enrichment.
+        </p>
+        <h3>Flow (live state)</h3>
+        <div id="flow-crewai"></div>
+        <div class="progress-wrap" style="margin-top:1rem">
+          <div class="progress-label" id="prog-crewai-tab-label"><strong>Crew progress</strong></div>
+          <div class="progress-track"><div class="progress-fill" id="prog-crewai-tab-fill"></div></div>
+        </div>
+        <h3>Logs</h3>
+        <div class="log-panel" id="log-crewai"></div>
+        <div id="results-crewai"></div>
+      </div>
+    </section>
+
+    <!-- REPORT -->
+    <section id="panel-report" class="tab-panel">
+      <div id="final-report-root"></div>
+    </section>
+
+    <!-- LOGS -->
+    <section id="panel-logs" class="tab-panel">
+      <div class="card">
+        <h2>Loguru file tail</h2>
+        <p style="color:var(--muted);font-size:0.85rem;margin-bottom:0.75rem">
+          Written to <code>webapp/logs/pipeline.log</code> on your laptop. Also shipped to Loki when Grafana stack is running.
+        </p>
+        <div class="log-panel" id="log-file" style="max-height:520px"></div>
+      </div>
+      <div class="card">
+        <h2>Session stream (this run)</h2>
+        <div class="log-panel" id="log-all-copy" style="display:none"></div>
+        <p class="empty-state" id="logs-hint">Run a pipeline on Overview — logs appear here and on each framework tab.</p>
+      </div>
+    </section>
+
+    <!-- GRAFANA -->
+    <section id="panel-grafana" class="tab-panel">
+      <div class="card">
+        <h2>Grafana observability</h2>
+        <div class="grafana-links">
+          <a id="grafana-link" href="http://localhost:3000" target="_blank" rel="noopener">Open Grafana (localhost:3000)</a>
+          <a id="grafana-dash" href="http://localhost:3000/d/clinical-pipeline" target="_blank" rel="noopener">Clinical Pipeline dashboard</a>
+          <a href="http://localhost:9090" target="_blank" rel="noopener">Prometheus :9090</a>
+        </div>
+        <p style="color:var(--muted);font-size:0.85rem;margin-bottom:1rem">
+          Start stack: <code>docker compose -f docker-compose.observability.yml up -d</code><br />
+          Login: admin / admin · Metrics from <code>/metrics</code> · Logs from Loguru via Promtail → Loki
+        </p>
+        <iframe id="grafana-frame" class="grafana-embed" title="Grafana dashboard" src="about:blank"></iframe>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="/static/js/app.js"></script>
+</body>
+</html>

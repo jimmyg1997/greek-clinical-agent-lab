@@ -1,0 +1,13 @@
+uploads/
+work/
+reports/
+logs/
+data/transcript_cache/
+.venv/
+.env
+__pycache__/
+*.pyc
+.DS_Store
+*.wav
+*.mp3
+*.amr

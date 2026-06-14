@@ -1,0 +1,70 @@
+{
+  "description": "Sanitized metrics-only export from session 26707ba881e0. No transcript text — safe for public GitHub.",
+  "session_id": "26707ba881e0",
+  "filename": "1_2021-06-14_21_26_23.wav",
+  "whisper_model": "large-v2",
+  "audio_duration_approx_min": 13,
+  "asr": {
+    "wer_vs_human_gold": 0.098,
+    "wer_errors": 166,
+    "ref_words": 1694,
+    "transcript_chars": 9723,
+    "source": "file_cache",
+    "original_whisper_sec": 1238,
+    "this_session_asr_load_sec": 0.12
+  },
+  "timing": {
+    "session_wall_sec": 30.73,
+    "orchestration_sec": 26.34,
+    "asr_cached": true,
+    "note": "Cached ASR — framework comparison took ~31s, not 21 minutes"
+  },
+  "frameworks": {
+    "langgraph": {
+      "orchestration_sec": 2.65,
+      "success": true,
+      "validation_errors": 0,
+      "symptoms_count": 4,
+      "entity_f1": 1.0,
+      "evidence_matched": "4/4",
+      "supervisor_review_required": true
+    },
+    "autogen": {
+      "orchestration_sec": 4.21,
+      "success": true,
+      "validation_errors": 0,
+      "symptoms_count": 4,
+      "entity_f1": 1.0,
+      "evidence_matched": "4/4",
+      "supervisor_review_required": true
+    },
+    "crewai": {
+      "orchestration_sec": 19.48,
+      "success": true,
+      "validation_errors": 0,
+      "symptoms_count": 4,
+      "entity_f1": 0.8,
+      "evidence_matched": "3/4",
+      "supervisor_review_required": true,
+      "note": "ICD diagnosis F32.9 appeared — hallucination check flags for review"
+    }
+  },
+  "winners": {
+    "speed": "langgraph",
+    "reliability": "autogen",
+    "adaptability": "autogen",
+    "extraction_quality": "autogen"
+  },
+  "risk_assessment_consensus": {
+    "ideation": "active",
+    "plan": true,
+    "intent": false,
+    "means": true,
+    "requires_supervisor_review": true
+  },
+  "gold": {
+    "clip_id": "local_1_2021-06-14_21_26_23",
+    "human_reviewed": true
+  },
+  "disclaimer": "DRAFT — educational benchmark only. Not for clinical use."
+}
